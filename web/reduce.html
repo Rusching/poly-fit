@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从密集剖分到 30 面 · poly-fit</title>
+<link rel="stylesheet" href="growth.css">
+<link rel="stylesheet" href="reduce.css">
+</head>
+<body>
+<header><div><strong><i></i> poly-fit</strong><nav><a href="#compare">六组对照</a><a href="#merges">逐次合并</a><a href="#life">阴影去留</a><a href="#origin">面来源</a><a href="#results">实验结果</a></nav><span id="status" aria-live="polite">载入中…</span></div></header>
+<main>
+<div class="intro"><div><div class="kicker">EXPERIMENT 07　 /　 RGB MSE　 /　 30 FACES</div><h1>合并到 30 面，哪些阴影还在？</h1></div>
+<div class="bar" id="settings">
+<label id="kindBox">原图<select id="kind"><option value="portrait">人像</option><option value="bands">色带</option><option value="custom">上传图片</option></select></label>
+<label id="fileBox" hidden>选择图片<input id="file" type="file" accept="image/*"></label>
+<label>种子<select id="seed"></select></label><button id="run" class="main" hidden>开始计算</button></div></div>
+<p id="warning" role="alert" hidden></p>
+<div id="lab" hidden>
+<section id="compare">
+<div class="heading"><h2><b>01</b> 六组同步对照 <span id="same"></span></h2><div class="bar"><select id="region" aria-label="观察范围"></select><select id="base" aria-label="图层"><option value="visible">原图 ＋ 可见边</option><option value="flat">仅重建</option><option value="grid">重建 ＋ 网格</option><option value="image">原图</option></select><select id="marks" aria-label="阴影标记"><option value="status">当前命中</option><option value="delta">与第 20 步对照</option><option value="none">隐藏标记</option></select><select id="tol" aria-label="容差"><option value="2">2 px</option><option value="4">4 px</option></select></div></div>
+<div class="transport"><button id="play" class="main">播放全程</button><input type="range" min="0" max="200" id="timeline" aria-label="全局步"><strong id="step"></strong><div class="bar"><button id="warm">合并前 · 20</button><button id="target">达标 · 120</button><button id="final">精修后 · 200</button></div></div>
+<div class="sub" id="legend"><span id="key"></span><span id="rule"></span></div>
+<div id="panels"></div>
+<p>M1 每次选直接合并后整图误差最低的合法方案。M2 让直接代价最低的至多 3 项各做 6 步局部调整，再选误差最低的结果。所有组保留 T1。下方可逐次检查合并。</p>
+</section>
+<section id="merges">
+<div class="heading"><h2><b>02</b> 逐次合并 <span id="roundTitle"></span></h2><div class="bar"><select id="lane" aria-label="合并路径"><option value="5">M2 · 240 → 30</option><option value="3">M1 · 240 → 30</option><option value="4">M2 · 80 → 30</option><option value="2">M1 · 80 → 30</option></select><button id="prev">上一次</button><button class="main" id="cycle">连续播放</button><button id="next">下一次</button></div></div>
+<p id="empty">等待合并记录。240 面从第 21 步开始，80 面从第 22 步开始。</p>
+<div id="event" hidden>
+<div class="transport"><strong id="position"></strong><input type="range" id="which" min="0" aria-label="逐次合并"><div id="search" class="bar"><button id="lost">下次丢失</button><button id="gained">下次新增</button><button id="most">丢失最多</button></div><button id="jump">查看这一步</button></div>
+<div id="changes"><canvas id="strip" width="2200" height="110" aria-label="点击色柱跳到对应合并"></canvas><p id="barNote"></p></div>
+<div class="sub"><strong id="decision"></strong><div class="bar"><select id="zoom" aria-label="合并视窗"><option value="local">合并局部</option><option value="change">命中变化处</option><option value="face">脸部放大</option><option value="full">整张图</option></select><select id="under" aria-label="合并底图"><option value="grid">重建 ＋ 网格</option><option value="visible">原图 ＋ 可见边</option><option value="flat">仅重建</option></select></div></div>
+<div id="sequence"></div>
+<div class="sub"><span id="deltaKey"></span><span>橙色为被移除的边与端点，金线圈出合并区域，虚线标出受影响邻面。</span></div>
+<div id="explanation"><div id="breakdown"></div><p id="missing"></p></div>
+<div id="trials"><div class="tableBox"><table><thead><tr><th>候选</th><th>原面编号</th><th>直接 ΔMSE</th><th>最佳步</th><th>最优 ΔMSE</th><th>结果</th></tr></thead><tbody id="choices"></tbody></table></div>
+<div id="trial"><div class="transport"><button id="trialPlay">播放试探</button><input id="tick" type="range" min="0" max="6" aria-label="试探步"><strong id="trialLabel"></strong></div><canvas id="curve" width="840" height="140"></canvas><p id="trialNote"></p></div></div>
+<p>ΔMSE 相对紧前状态。强制减面时允许误差上升。试探图随候选切换，最右图始终是本次实际结果。上方六图显示整步结束的状态。</p>
+</div></section>
+<section id="life">
+<div class="heading"><h2><b>03</b> 逐点追踪阴影 <span id="lifeLabel"></span></h2><div class="bar"><select id="path" aria-label="追踪路径"></select><button id="sync">跟随合并路径</button></div></div>
+<div class="sub"><span id="lifeKey"></span><strong id="retention"></strong></div>
+<canvas id="history" width="2340" height="598" aria-label="每个参考点从第 20 步至末步的命中变化"></canvas>
+<p id="readout"></p><p>每行对应一个固定参考点，每列是完整一步。沿水平方向读同一点，点击可回到上方六图。与第 20 步均命中算保留，中间可能曾丢失。此处和逐次合并均使用 2 px。</p>
+</section>
+<section id="origin">
+<div class="heading"><h2><b>04</b> 追溯合并来源 <span id="treePath"></span></h2><select id="face" aria-label="末帧面编号"></select></div>
+<div id="treeGrid"><article><h4>初始面</h4><canvas id="seedMap"></canvas></article><article><h4 id="endTitle"></h4><canvas id="endMap" title="点击选面"></canvas></article><div><strong id="ancestor"></strong><div id="tree"></div></div></div>
+<p>点击末帧中的色块选面，点击树中的合并编号查看当时的决定。编号从 0 开始，树按合并关系追溯。T1 换边和顶点移动会改变实际覆盖区域。</p>
+</section>
+<section id="results">
+<div id="aggregate"><div class="heading"><h2><b>05</b> 等面结果 <span id="sample"></span></h2><div class="bar"><select id="phase" aria-label="统计步"><option value="final">第 200 步</option><option value="target">第 120 步</option></select><select id="scope" aria-label="统计样本"><option value="all">全部种子</option><option value="one">当前种子</option></select></div></div>
+<div class="tableBox"><table><thead><tr><th>路径</th><th>2 px</th><th>4 px</th><th>均距</th><th>眼窝</th><th>鼻梁</th><th>脸颊</th><th>下颌</th><th>保留率</th><th>自由度</th><th>MSE</th><th>用时</th></tr></thead><tbody id="numbers"></tbody></table></div>
+<p>仅汇总达到 30 面的记录。分区按 2 px，均距取最近可见内边。保留率按第 20 步已命中点计算，分母为零时跳过该种子。相同面数下框点数和可动自由度仍可不同。</p></div>
+<h2>相同计算时间下的进展 <span id="budgetLabel"></span></h2>
+<div class="tableBox"><table><thead><tr><th>路径</th><th>步</th><th>面数</th><th>MSE</th><th>命中 2 px</th><th>耗时</th></tr></thead><tbody id="budget"></tbody></table></div>
+<p>取当前种子各组末帧累计求解时间的最小值，列出该预算内最后完成的整步。含初始化、搜索与试探。受系统负载影响。</p>
+</section>
+</div>
+<footer>所有优化只用各面均色的 RGB 平方误差。人工参考线仅用于事后评价，脸颊、下颌有主观性。<span id="foot"></span></footer>
+</main>
+<script type="module" src="reduce.js"></script></body></html>

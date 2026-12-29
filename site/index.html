@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f6f1">
+<meta name="description" content="Start from one shape, thirty or 240. Replay the choices that turn pixels into thirty flat colors, guided by RGB error alone.">
+<link rel="canonical" href="https://rusching.github.io/poly-fit/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rusching.github.io/poly-fit/">
+<meta property="og:title" content="poly-fit — How much can 30 polygons capture?">
+<meta property="og:description" content="Move, swap, split and merge. Compare three paths to thirty polygons and inspect each decision.">
+<meta property="og:image" content="https://rusching.github.io/poly-fit/gallery/demo-red.png">
+<meta property="og:image:alt" content="Vermilion Profile, an AI-generated portrait from the poly-fit gallery">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://rusching.github.io/poly-fit/gallery/demo-red.png">
+<title>poly-fit — Adaptive polygonal image approximation</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="#top"><img src="assets/mark.svg" width="33" height="33" alt="">poly-fit</a>
+<nav><a href="#gallery">Gallery</a><a href="#compare">Compare</a><a href="#method">Method</a><a href="#results">Results</a><a href="#story">Story</a></nav>
+<div class="resources"><a class="repo" href="https://github.com/Rusching/poly-fit">GitHub ↗</a><a class="action dark local" href="#run">Run locally ↓</a></div>
+</div></header>
+<main id="top"><p id="notice" role="alert" hidden></p>
+<section class="wrap hero">
+<div class="lead">
+<div class="eyebrow"><i></i> Image approximation &nbsp; / &nbsp; v0.1</div>
+<h1>How much can<br><em>30 polygons</em><br>capture?</h1>
+<p>Fit an image with flat colors and straight edges. Watch a single polygon split into thirty, guided only by RGB reconstruction error.</p>
+<div class="cta"><button class="action orange" id="grow" disabled><span class="triangle"></span>Replay growth</button><a href="#compare" class="text-link">Compare paths <span>↓</span></a></div>
+</div>
+<div class="hero-figure">
+<div id="wipe" class="wipe">
+<img id="heroPhoto" fetchpriority="high" width="512" height="512" alt="">
+<canvas id="heroMesh" width="1024" height="1024" aria-label="A flat-colored polygon fit"></canvas>
+<div class="tags"><span>Original</span><span id="heroCount">30 faces</span></div>
+<div id="seam"><b>‹ ›</b></div>
+<input type="range" min="0" max="100" value="45" id="divider" aria-label="Drag to compare the photograph and the reconstruction">
+</div>
+<div class="under"><button id="heroPlay" disabled title="Play or pause" aria-label="Play growth">▶</button><input type="range" min="0" max="200" value="200" id="heroTime" disabled aria-label="Growth step"><span id="hStep">200 / 200</span></div>
+</div></section>
+<section class="band" id="gallery"><div class="wrap section">
+<div class="eyebrow"><b>01</b> The gallery</div>
+<div class="heading"><h2>What changes with <em>more faces?</em></h2><div id="galleryMode" class="seg"><button data-key="G" class="active">Growth</button><button data-key="R">Random</button></div></div>
+<p class="desc">Pick a subject. Each fit starts fresh at its own budget. Click any result for a closer look.</p>
+<div id="sets" class="collections" hidden>
+<div class="seg"><button data-key="featured">Featured</button><button data-key="study">Study images</button></div>
+<span class="footnote" id="collectionNote"></span>
+</div>
+<div id="film" aria-label="Select a subject"></div>
+<div class="row"><h3 id="subject"></h3><a class="text-link jump" href="#compare">Replay this image ↓</a></div>
+<div id="galleryTiles" class="tiles"></div>
+<div class="row footnote"><span id="dimensions"></span><span>Seed 42 · Step 200</span></div>
+</div></section>
+<section class="wrap section" id="compare">
+<div class="eyebrow"><b>02</b> Synchronized replay</div>
+<div class="heading"><h2>Three paths to <em>thirty.</em></h2><select id="subjectSelect" aria-label="Replay subject"></select></div>
+<p class="desc">Start at 30 faces, grow from one or merge from 240. All paths use the same image and seed. They reach the target by step 120, then refine for another 80 steps.</p>
+<div class="row settings"><div class="seg" id="layers"><button data-key="flat" class="active">Fill</button><button data-key="grid">Mesh</button><button data-key="overlay">Overlay</button><button data-key="error">Error</button></div>
+<label class="toggle"><input id="refs" type="checkbox">Reference lines</label><button id="zoom" class="quiet">Zoom 1×</button></div>
+<div id="compareTiles" class="tiles"></div>
+<div id="transport"><button class="action dark" id="play">▶ Play</button><button id="prev" aria-label="Previous step">−1</button><input type="range" min="0" max="200" value="200" id="time" aria-label="Comparison step"><button id="next" aria-label="Next step">+1</button><output id="at">200 / 200</output></div>
+<div class="row milestones"><span id="phase">End of refinement</span><div><button data-t="0">Start</button><button data-t="20">20 · Warm-up</button><button data-t="120">120 · Target</button><button data-t="200">200 · Finish</button></div></div>
+<div class="trace"><div><h3>RGB error</h3><p>Lower is closer in color. A required merge can increase the loss.</p><a class="text-link local" data-mode="compare" href="#run">Try your own image ↗</a></div><canvas width="1500" height="345" id="plot" aria-label="Loss curves over 200 optimization steps"></canvas></div>
+<p id="playerStatus" role="status"></p>
+<details class="inspect" id="eventPanel">
+<summary>Inspect each split and merge <span id="subjectEdits"></span></summary>
+<p>Several merges can occur in a single step. The bright line shows the exact seam added or removed. Inspect the neighboring shapes before and after the edit.</p>
+<div class="row">
+<div class="seg" id="editMethod"><button data-key="G" class="active">Growth · 29 splits</button><button data-key="M2-240">Reduction · 210 merges</button></div>
+<button id="locate" class="text-link">Find a trial that changed the choice →</button>
+</div>
+<div class="scrub">
+<button id="backEdit" aria-label="Previous edit">←</button><input type="range" id="editTime" min="1" max="29" value="1" aria-label="Operation index"><button id="forwardEdit" aria-label="Next edit">→</button><output id="editIndex"></output>
+</div>
+<div class="editBody"><div id="editPair" class="tiles"></div>
+<div class="numbers">
+<h3 id="editHeading"></h3>
+<p id="delta"></p>
+<canvas width="800" height="350" id="trialPlot" aria-label="Local MSE for each finalist over seven states"></canvas>
+<div id="choices"></div>
+<button id="sync" class="text-link">See this step above ↑</button>
+</div></div>
+</details>
+</section>
+<section class="darkband" id="method"><div class="wrap section">
+<div class="eyebrow"><b>03</b> Inside the optimizer</div>
+<h2>One loss. <em>Four moves.</em></h2>
+<p class="desc">Each face takes its area-weighted mean color. Moving a shared edge transfers a thin strip between its neighbors. The difference in their squared color errors tells us which way to move.</p>
+<div class="moves"></div>
+<div class="row footnote"><span>Illustrative geometry · The replays above use measured steps.</span><a class="text-link local" data-mode="inspect" href="#run">Inspect individual edits ↗</a></div>
+</div></section>
+<section class="wrap section" id="results">
+<div class="eyebrow"><b>04</b> Experiment A &amp; B</div>
+<div class="heading"><h2>Same budget, <em>different errors.</em></h2><select id="scope" aria-label="Score by image"><option value="all">All 12 images</option></select></div>
+<p class="desc" id="protocol">Five seeds per image. Compare color error with the share of hand-traced boundaries that remain visible. The solver never sees these lines.</p>
+<div class="seg" id="sizes"><button data-key="30" class="active">30 faces</button><button data-key="80">80 faces</button><button data-key="240">240 faces</button></div>
+<div class="tableWrap"><table><thead><tr><th>Path</th><th>RGB MSE ↓</th><th>Boundary coverage ↑</th><th>Time</th><th>Missed target</th></tr></thead><tbody id="scores"></tbody></table></div>
+<div id="reading"></div>
+<aside class="counter"><b>Can lower error hide a boundary?</b><p>On Gateway Arch at 240 faces, growth cut RGB error by 52% compared with random initialization. It also missed another 12.8 percentage points of the selected edges.</p><button type="button" class="text-link" id="arch">See this comparison &#8593;</button></aside>
+<details><summary>How to read the measurements</summary>
+<p>M1 chooses the valid merge with the smallest immediate error. M2 takes up to three immediate finalists, tries six local Adam steps per candidate, then chooses the best trial including the direct merge. Growth starts from one rectangle. The 80 and 240 face tests compare random and growth only.</p>
+<p>A reference point counts when a visible interior edge passes within 2 working pixels and 20° of its tangent, with luminance contrast of at least 0.08. Coverage measures these selected curves only. It does not penalize extra edges. Toggle reference lines in the replay to see them.</p>
+<p>Values are step 200 means. We average over five seeds per image, then weight images equally. ± shows mean within-image population standard deviation. Only on-time runs enter equal-face means. Time includes initialization and solver work under parallel load. Equal steps do not imply equal time. The CSV includes the common-time checkpoint for each condition.</p></details>
+<a href="data/results.csv" download class="text-link">Download all 600 measurements ↓</a>
+</section>
+<section class="band" id="recovery"><div class="wrap section">
+<div class="eyebrow"><b>05</b> Experiment C</div>
+<div class="heading"><h2>Recovering <em>known shapes.</em></h2><select id="fixture" aria-label="Choose known partition"></select></div>
+<p class="desc">We drew six partitions and gave the optimizer only the raster pixels and target count. Switch shapes to see when the right neighbors still share the wrong edge.</p>
+<div id="synthetic" class="tiles"></div>
+<div id="truthNote"></div>
+<p class="footnote">Views show seed 42. Scores average five seeds. Adjacency F1 compares neighboring pairs after matching regions by pixel overlap. The reference MSE includes rasterization effects.</p>
+<a href="data/recovery.csv" download class="text-link">Download all 60 recovery measurements ↓</a>
+</div></section>
+<section id="story" class="wrap section story"><div><div class="eyebrow"><b>06</b> Origin</div><h2>A problem from<br><em>undergrad.</em></h2></div>
+<div><p>This started as an attempt to make WPAP portraits. I could segment the eyes and mouth, draw a Voronoi diagram and color each face. Then I got stuck. How do you differentiate the error when a vertex moves?</p>
+<p>Years later, the answer came from looking along a shared edge. That led to another question. If the algorithm only sees colors, which shapes will it discover on its own?</p>
+<p>The twelve study images are a small sample. Fine textures, eyes and subtle shadows can disappear even as the average error falls. Try a different photograph and look for what survives.</p></div>
+</section>
+<section class="wrap run" id="run"><div><h3>Run poly-fit locally</h3><p>The gallery replays recorded fits. To try your own pictures, <a class="sourceLink" href="https://github.com/Rusching/poly-fit#readme">get the code and follow the setup guide</a>. Run this command from the project folder with Python and a C++17 compiler installed.</p></div><div id="entry"><code>python server.py --studio</code></div></section>
+</main>
+<footer class="wrap">
+<div class="byline"><a class="brand" href="#top"><img src="assets/mark.svg" width="25" height="25" alt="">poly-fit</a>
+<a href="https://github.com/Rusching/poly-fit">Rusching · v0.1.0</a></div>
+<div id="credit"><p id="featuredCredit" hidden>Featured · Seven AI-generated images and five travel photographs by Rusching.</p>
+<p>Study images · Opening portrait by NASA. Pavilion and Dahlia come from scikit-learn’s sample collection under <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. See the <a href="data/SOURCES.md">image credits and licenses</a> for attribution, resizing and polygonal reconstructions.</p></div>
+<a href="#top">Top ↑</a></footer>
+<dialog id="detail"><div class="row"><b id="detailTitle"></b><button id="dismiss" aria-label="Close">Close ×</button></div><canvas id="large"></canvas></dialog>
+</body></html>

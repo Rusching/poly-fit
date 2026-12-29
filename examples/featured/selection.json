@@ -1,0 +1,62 @@
+[
+  {
+    "id": "demo-red",
+    "title": "Vermilion Profile",
+    "category": "AI-generated · Portrait"
+  },
+  {
+    "id": "demo-noir",
+    "title": "Half Light",
+    "category": "AI-generated · Portrait"
+  },
+  {
+    "id": "demo-pink",
+    "title": "Flamingo",
+    "category": "AI-generated · Wildlife"
+  },
+  {
+    "id": "demo-stairs",
+    "title": "Coral Steps",
+    "category": "AI-generated · Architecture"
+  },
+  {
+    "id": "demo-fuji",
+    "title": "Fuji at Dawn",
+    "category": "AI-generated · Landscape"
+  },
+  {
+    "id": "demo-lemon",
+    "title": "Lemon & Blue",
+    "category": "AI-generated · Still life"
+  },
+  {
+    "id": "demo-b1",
+    "title": "Looking Up · Bryce",
+    "category": "Travel photo"
+  },
+  {
+    "id": "demo-b2",
+    "title": "Snow on the Hoodoos · Bryce",
+    "category": "Travel photo"
+  },
+  {
+    "id": "demo-salt",
+    "title": "Salt Lake at Dusk",
+    "category": "Travel photo"
+  },
+  {
+    "id": "demo-zion",
+    "title": "Autumn Bend · Zion",
+    "category": "Travel photo"
+  },
+  {
+    "id": "demo-neon",
+    "title": "Miami in Neon",
+    "category": "Travel photo"
+  },
+  {
+    "id": "demo-kit",
+    "title": "Little Bandit",
+    "category": "AI-generated · Wildlife"
+  }
+]

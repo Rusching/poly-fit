@@ -1,0 +1,10 @@
+.build/
+__pycache__/
+*.pyc
+*.plab
+*.npz
+*.rgb
+*.log
+.cache/
+.venv/
+poly-fit-preview.html

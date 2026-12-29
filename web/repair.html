@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>早期切割能否纠正 · poly-fit</title>
+<link rel="stylesheet" href="growth.css">
+<link rel="stylesheet" href="repair.css">
+</head>
+<body>
+<header><div><strong><i></i> poly-fit</strong><nav><a href="#compare">等面比较</a><a href="#repairs">逐次纠错</a><a href="#life">切割沿革</a><a href="#results">实验结果</a></nav><span id="status" aria-live="polite">正在载入…</span></div></header>
+<main>
+<div class="intro"><div><div class="kicker">EXPERIMENT 06　 /　 RGB MSE</div><h1>早期切割能否纠正？</h1></div>
+<div class="bar" id="settings">
+<label id="kindBox">原图<select id="kind"><option value="portrait">人像</option><option value="bands">色带</option><option value="custom">上传图片</option></select></label>
+<label id="fileBox" hidden>选择图片<input id="file" type="file" accept="image/*"></label>
+<label>起始面数<select id="start"><option>1</option><option>8</option></select></label>
+<label>目标面数<select id="count"><option>30</option><option>80</option></select></label>
+<label>种子<select id="seed"><option>42</option><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+<button id="run" class="main" hidden>开始计算</button></div></div>
+<p id="warning" role="alert" hidden></p>
+<div id="lab" hidden>
+<section id="compare">
+<div class="heading"><h2><b>01</b> 四组等面比较</h2><div class="bar"><select id="region" aria-label="观察范围"></select><select id="base" aria-label="图层"><option value="visible">原图 ＋ 可见边</option><option value="flat">仅重建</option><option value="grid">重建 ＋ 网格</option><option value="image">原图</option></select><label id="showLabel" class="check"><input id="show" type="checkbox" checked>命中标记</label><select id="tol" aria-label="容差"><option value="2">2 px</option><option value="4">4 px</option></select></div></div>
+<div class="sub"><strong id="same"></strong><div class="bar"><label>按面数跳转 <select id="faces" aria-label="相同面数"></select></label><button id="target">刚达标 · 120</button><button id="final">精修后 · 200</button></div></div>
+<div class="quads" id="panels"></div>
+<p id="legend"><span class="swatch white"></span>可见内边　 <span class="swatch green"></span>命中　 <span class="swatch red"></span>未命中　 <span id="rule"></span></p>
+<div class="timeline"><button id="play" class="main">播放全程</button><button id="rewind">起点</button><input type="range" min="0" max="200" id="timeline" aria-label="全局步"><strong id="step"></strong></div>
+<div class="bar"><span id="phase"></span><span id="summary"></span></div>
+</section>
+<section id="repairs">
+<div class="heading"><h2><b>02</b> 逐次纠错 <span id="roundTitle"></span></h2><div class="bar"><select id="lane" aria-label="纠错路径"><option value="3">D · 两阶段</option><option value="2">C · 仅生长</option><option value="1">B · 仅精修</option></select><button id="prev">上一轮</button><button class="main" id="cycle">连看纠错</button><button id="next">下一轮</button></div></div>
+<div id="empty"></div><div id="records">
+<div id="rounds" class="bar"></div>
+<div class="sub"><div id="decision"></div><div class="bar"><select id="attempt" aria-label="检查候选"></select><select id="background" aria-label="局部底图"><option value="flat">真实均色</option><option value="image">原图</option><option value="grid">均色 ＋ 网格</option></select><label class="check"><input type="checkbox" id="zoom" checked>局部放大</label></div></div>
+<div id="noCandidate" hidden></div>
+<div id="inspection">
+<div class="five" id="sequence"></div>
+<div id="colors"><span>红线为撤去的旧边</span> · 黄色标记合并面 · 橙线为候选 · 绿色为正式采纳 · 最后一幅始终是真实结果。下方原图对照所选候选的新旧位置</div>
+<div class="sub"><div class="bar"><select id="branch" aria-label="试探分支"><option value="newTrace">新切割</option><option value="oldTrace">保留旧结构</option></select><button id="trialPlay">播放试探</button><input id="tick" type="range" min="0" max="6" aria-label="局部试探"><strong id="trialStep"></strong></div><div class="bar"><button id="jump">定位全局步</button><button id="traceOld">追溯旧边</button><button id="traceNew">追溯新边</button></div></div>
+<div class="details"><canvas id="map" aria-label="候选旧边与新边在原图的位置"></canvas><div><canvas id="curve" width="780" height="170"></canvas><div class="keys"><span>● 旧结构</span><span>● 新切割</span>　0–6 步 · 全图 MSE</div></div><div id="numbers"></div></div>
+<p id="explain"></p>
+<details><summary>本轮候选与验收依据</summary><div class="tableBox"><table><thead><tr><th>候选</th><th>操作</th><th>合并面</th><th>切割面</th><th>旧支最优</th><th>新支最优</th><th>结果</th></tr></thead><tbody id="choices"></tbody></table></div></details>
+</div>
+</div>
+</section>
+<section id="life">
+<div class="heading"><h2><b>03</b> 一条切割线的沿革</h2><div class="bar"><select id="path" aria-label="沿革组"><option value="3">D · 两阶段</option><option value="2">C · 仅生长</option><option value="1">B · 仅精修</option><option value="0">A · 无纠错</option></select><button id="first">追踪第一刀</button><select id="line" aria-label="切割线"></select><button id="track" class="main">播放沿革</button></div></div>
+<div id="story"></div>
+<div class="triplet" id="film"></div>
+<div class="range"><strong id="lifeStep"></strong><input id="when" type="range" min="0" aria-label="追溯步"><label class="check"><input type="checkbox" checked id="under">叠原图</label></div>
+<p id="description"></p><p>点击时间节点可看对应步末。分裂插入新点时，两段都沿用旧来源。移除接点时，接合段可能有两个来源。被换掉的公共边在此终止，新边另行编号。虚线只表示被撤去前的位置。</p>
+</section>
+<section id="results">
+<div class="heading"><h2><b>04</b> 实验结果</h2><div class="bar" id="aggregate"><select id="stage" aria-label="统计时点"><option value="final">精修后 · 200 步</option><option value="target">达标 · 120 步</option><option value="budget">相同时间</option></select><select id="scope" aria-label="统计样本"><option value="all">全部种子均值</option><option value="one">所选种子</option></select></div></div>
+<div id="stats"></div>
+<h4>当前记录的等时进展</h4><div class="tableBox"><table><thead><tr><th>方法</th><th>完成步</th><th>面数</th><th>全图 MSE</th><th>纠错采纳 / 轮数</th><th>实际用时</th></tr></thead><tbody id="budget"></tbody></table></div>
+<p id="budgetNote"></p>
+</section>
+<footer>四路共用起始剖分、Adam、T1 与生长计划。早期第 26、39、52、65、78、91、104、117 步，晚期第 130 至 200 步每 10 步尝试一次。只以原图 RGB 积分 MSE 验收。参考线仅供评估。<span id="foot"></span></footer>
+</div>
+</main>
+<script type="module" src="repair.js"></script>
+</body>
+</html>

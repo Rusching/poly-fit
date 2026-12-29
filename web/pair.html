@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>poly-fit · 回退策略对照</title>
+  <link rel="icon" href="data:,"><link rel="stylesheet" href="pair.css">
+</head>
+<body>
+<header><div class="wrap flex">
+  <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><path fill="#152d3c" d="M2 11 17 2 14 22 2 29Z"/><path fill="#00a28c" d="M19 2 38 11 26 24 16 22Z"/><path fill="#08695e" d="M2 31 15 24 25 26 18 39Z"/><path fill="#da743c" d="M38 14 38 30 21 39 28 26Z"/></svg>
+  <b class="wordmark">poly-fit</b><h1>回退策略对照</h1><small class="push" id="status" role="status">准备实验…</small>
+  <a id="lab" href="/">单实验台 ↗</a><button id="help">方法说明</button>
+</div></header>
+<main class="wrap">
+  <form id="setup" class="flex">
+    <label>实验<select id="kind"><option value="A">A　人像</option><option value="B">B　斜线</option></select></label>
+    <button id="open" type="button">选择图片</button>
+    <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    <label>面数<select id="count"></select><input id="n" min="2" max="1000" type="number" required value="240"></label>
+    <label>种子<select id="seed"></select><input id="s" min="0" max="4294967295" type="number" required value="42"></label>
+    <label class="live">学习率<input id="lr" min="0.000001" max="100" step="any" type="number" required value="0.65"></label>
+    <label class="live">步数<input id="steps" min="1" max="2000" type="number" required value="500"></label>
+    <button class="live" id="init">重新初始化</button>
+    <span class="push" id="params"></span>
+  </form>
+  <div id="message" role="alert" hidden></div>
+  <div class="flex viewBar">
+    <strong id="identity"></strong>
+    <div class="switch push" id="mode"><button data-mode="flat" aria-pressed="true">纯色重建</button><button data-mode="overlay">叠加原图</button><button data-mode="wire">剖分线框</button></div>
+    <label><input type="checkbox" id="zoom">局部放大</label>
+    <label id="truthLabel" hidden><input type="checkbox" id="truth" checked>标出真值</label>
+  </div>
+  <section class="images">
+    <article class="original"><h2>输入图像<span id="size"></span></h2><div><canvas id="source"></canvas></div></article>
+    <article class="group"><h2><i></i>成组回退<span>原版</span></h2><div><canvas id="group"></canvas></div></article>
+    <article class="local"><h2><i></i>逐点回退<span>新版</span></h2><div><canvas id="local"></canvas></div></article>
+  </section>
+  <section id="timeline">
+    <div class="flex stats">
+      <div><small>同步步数</small><b id="idx">0</b><small id="end"></small></div>
+      <div class="group"><small><i></i>成组 MSE</small><b id="old">—</b></div>
+      <div class="local"><small><i></i>逐点 MSE</small><b id="new">—</b></div>
+      <div><small>逐点相对成组</small><b id="change">—</b></div>
+    </div>
+    <div class="plot"><canvas id="curve" title="点击定位同一步"></canvas><input aria-label="对照时间轴" id="seek" type="range" min="0" max="0" value="0"></div>
+    <div class="flex buttons">
+      <button id="run" class="live primary">开始计算</button>
+      <button id="first" title="初始网格">|◀</button><button id="prev" title="前一步">‹</button>
+      <button id="play">▶ 同步回放</button>
+      <button id="next" title="后一步">›</button><button id="last" title="最后一步">▶|</button>
+      <select id="fps" aria-label="每秒帧数"><option>5</option><option selected>15</option><option>30</option><option>60</option></select><small>帧 / 秒</small>
+      <div class="flex push marks" id="marks"></div>
+    </div>
+  </section>
+  <footer class="flex"><span id="hint">点击任一画面可同步放大该处，双击复原。</span><span class="push">固定拓扑　/　RGB 均方误差　/　无几何正则</span></footer>
+  <section id="report" hidden>
+    <div class="flex"><h2>五个种子的终点对照</h2><span id="reportName"></span></div>
+    <div class="scroll"><table><thead><tr><th>面数</th><th>成组 MSE</th><th>逐点 MSE</th><th>均值降幅</th><th>逐点误差更低</th><th>成组覆盖</th><th>逐点覆盖</th><th>成组停滞</th><th>逐点停滞</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p id="note"></p>
+    <p>表格固定取第 500 步，停滞统计取第 151 至 200 步。点选一行可以切换面数，种子保持不变。上方的曲线和画面只对应当前一对实验。</p>
+  </section>
+</main>
+<dialog id="guide"><div class="flex"><h2>如何看这组对照</h2><button class="push" id="close">关闭</button></div>
+  <p>两侧的输入、初始面环和坐标完全一致。每步都计算一次 Adam 提案。原版同时试走所有顶点，碰撞时将参与冲突的边的相关点一起回退。新版每步打乱顶点顺序，逐个试走，遇到冲突只缩短当前点的位移。两种策略最多折半八次。</p>
+  <p>建议先从第 0 步看起，重点查看第 30、100、200、500 步。选择「叠加原图」后，画面显示相邻色块亮度差至少 0.08 的公共边。「剖分线框」显示全部边。斜线图上的珊瑚色虚线是目标位置，关闭真值即可观察原始结果。</p>
+  <p>降幅为（成组 MSE − 逐点 MSE）÷ 成组 MSE。同一步的损失越小，色块越能重建原图。单步可能反弹。曲线使用共同的线性纵轴。对照按相同步数进行，两种策略的运行时间可能不同。</p>
+  <p>人像的覆盖率在面部区域取 1072 个强亮度边缘点，包含眉毛、胡须和皮肤纹理。斜线的覆盖率只在已知真值上每行取一点。命中要求距边不超过 2 像素、方向差不超过 20°，并且两侧色块亮度差至少 0.08。所有这些信息只用于事后评价。停滞比例为连续 50 步坐标完全没变的可动顶点占比，其中也可能包括已经达到平衡的点。</p>
+  <p>每对只比较同一随机种子下的结果。角点固定，边界点只能在原边滑动。两面实验尤其容易受到这一限制。</p>
+</dialog>
+<script type="module" src="pair.js"></script>
+</body></html>

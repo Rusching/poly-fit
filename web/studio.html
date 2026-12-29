@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>poly-fit lab · 本地实验室</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="studio.css">
+<header><a class="logo" href="site/?local=1"><i></i>poly-fit <em>lab</em></a><nav><button id="single" class="active">自由实验</button><button id="compare">同步对照</button><button id="inspect">事件检查</button></nav><a href="site/?local=1">回到展示页 ↗</a></header>
+<main>
+<div id="editor">
+<section class="intro"><div><small>LOCAL WORKSPACE</small><h1 id="heading">自由实验</h1></div><p>计算只在本机进行。点击画面同步放大，双击复原。<br><a href="index.html">打开固定拓扑编辑器，拖动或锁定顶点 ↗</a></p></section>
+<form id="controls">
+<label>输入图像<select id="sample"><option value="collins">Eileen Collins</option></select></label><label class="upload">上传图片<input id="file" type="file" accept="image/*"></label>
+<label id="methodField">优化路径<select id="method"><option value="growth">渐进生长</option><option value="random">随机起步</option><option value="reduction">渐进合并</option></select></label>
+<label>目标面数<input id="count" type="number" min="2" max="500" value="30"></label>
+<label id="startField" hidden>合并起点<input id="initial" type="number" min="3" max="1000" value="240"></label>
+<label id="ruleField" hidden>合并规则<select id="rule"><option value="M2">M2 局部试探</option><option value="M1">M1 贪心</option></select></label>
+<label>步数<input type="number" min="2" max="1000" id="steps" value="200"></label>
+<label>学习率<input type="number" id="rate" min="0.000001" max="100" step="any" value="0.65"></label>
+<label>种子<input type="number" id="seed" min="0" max="4294967295" value="42"></label><label class="tick"><input type="checkbox" id="t1" checked>T1 交换</label>
+<button class="primary" id="reset">应用并重置</button>
+</form>
+<div class="row"><div id="status" role="status">正在载入…</div><div class="tools"><label>图层 <select id="layer"><option value="flat">纯色重建</option><option value="grid">多边形网格</option><option value="photo">原图叠边</option><option value="error">误差热图</option></select></label><button id="unzoom">还原视野</button></div></div>
+<div id="canvases"></div>
+<div id="transport"><button id="run" class="primary">开始优化</button><button id="one">单步</button><button id="play">回放</button><input type="range" id="seek" aria-label="帧" min="0" value="0" max="0"><output id="frame">0 / 200</output></div>
+<div class="bottom"><section><div class="row"><b>RGB MSE</b><small>每步实际重建误差</small></div><canvas id="graph" width="1100" height="240"></canvas></section>
+<section><b>导出结果</b><p>PNG 和 SVG 导出当前帧。HTML 保留已计算的网格和均色，能离线回放。</p><div class="tools"><select id="lane" aria-label="导出路径"></select><button id="png">PNG</button><button id="svg">SVG</button><button id="html">HTML</button></div></section></div>
+</div>
+<section id="inspector" hidden><small>INSPECTOR / 专项实验</small><h1>逐次查看拓扑变化</h1><p>各工作台独立运行。打开后选择样例或上传自己的图片，开始计算，选择时间轴上的操作查看候选与结果。</p>
+<div class="routes">
+<a href="reduce.html"><b>01　渐进合并 ↗</b>对照六条路径。展开一次合并，查看消失的边、候选排名和局部优化的六个试探步。</a>
+<a href="growth.html"><b>02　渐进分裂 ↗</b>改变初始与目标面数，追溯每一刀、分裂候选与新增公共顶点。</a>
+<a href="topology.html"><b>03　T1 拓扑交换 ↗</b>检查一次邻接关系改变前后，旧连接与新连接的局部误差。</a>
+<a href="allocation.html"><b>04　跨区域分配 ↗</b>保持面数和顶点数，跟踪均匀区域与细节区域之间的合并和分裂。</a>
+<a href="repair.html"><b>05　生长纠错 ↗</b>查看早期切割如何被原地重切或跨区再分配修正。</a>
+<a href="pair.html"><b>06　回退策略 ↗</b>从同一初始剖分出发，同步比较成组回退与逐点回退。</a>
+</div></section>
+</main><script src="studio.js"></script></html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>poly-fit · 多边形实验室</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><path fill="#172d3b" d="M2 11 17 2 14 22 2 29Z"/><path fill="#00a28c" d="M19 2 38 11 26 24 16 22Z"/><path fill="#08695e" d="M2 31 15 24 25 26 18 39Z"/><path fill="#ef8944" d="M38 14 38 30 21 39 28 26Z"/></svg>poly-fit<span>多边形实验室</span></div>
+  <div class="row tools">
+    <a id="topologyLink" target="_blank" rel="noopener" href="topology.html">拓扑实验 ↗</a>
+    <a id="pairLink" target="_blank" rel="noopener" href="pair.html">策略对照 ↗</a>
+    <button id="help">使用说明</button>
+    <button id="import">打开记录</button>
+    <div class="relative"><button id="export" class="dark">导出实验　⌄</button>
+      <div id="menu" hidden><button id="png">重建图 · PNG</button><button id="svg">矢量图 · SVG</button><button id="save">完整回放 · PLAB</button></div>
+    </div>
+  </div>
+</div></header>
+<main class="wrap">
+  <input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
+  <input id="file" type="file" accept=".plab" hidden>
+  <form id="setup">
+    <label class="source">输入图像<select id="sample">
+      <option value="sphere">明暗球体</option><option value="line">垂直分界</option><option value="slant">斜线分界</option><option value="shape">几何组合</option><option value="ramp">连续渐变</option>
+    </select></label>
+    <button type="button" id="open">＋ 本地图片</button>
+    <i></i>
+    <label>多边形数<input id="count" type="number" value="240" min="2" max="1000" required></label>
+    <label>随机种子<input id="seed" type="number" value="42" min="0" max="4294967295" required></label>
+    <label>优化器<select id="optimizer"><option value="adam">Adam</option><option value="sgd">SGD</option></select></label>
+    <label>几何回退<select id="strategy"><option value="group">成组</option><option value="local">逐点</option></select></label>
+    <label>学习率<input id="lr" type="number" step="any" value="0.65" min="0.0000000001" max="100" required></label>
+    <label>迭代上限<input id="steps" type="number" value="500" min="1" max="40000" required></label>
+    <label>最长边<select id="scale"><option>256</option><option selected>512</option><option>768</option><option>1024</option></select></label>
+    <button id="reset">重新初始化</button>
+  </form>
+  <div class="headline">
+    <div class="row"><strong id="title">准备图像</strong><span id="dims"></span><span id="badge">准备中</span></div>
+    <div class="row switches">
+      <label><input type="checkbox" id="overlay">原图叠网格</label>
+      <label><input type="checkbox" id="vertices" checked>顶点</label>
+      <label><input type="checkbox" id="gradient">负梯度</label>
+      <label><input type="checkbox" id="delta">实际位移</label>
+      <label><input type="checkbox" id="trajectory">轨迹</label>
+      <label><input type="checkbox" id="forces">边界作用</label>
+    </div>
+  </div>
+  <section class="grid" id="grid">
+    <article><div class="cap"><b>01</b>原图<button title="放大原图">⤢</button></div><div class="field"><canvas id="original"></canvas></div></article>
+    <article><div class="cap"><b>02</b>色块重建<button title="放大色块重建">⤢</button></div><div class="field"><canvas id="recon"></canvas></div></article>
+    <article><div class="cap"><b>03</b>共享顶点网格<button title="放大网格">⤢</button></div><div class="field"><canvas id="mesh"></canvas></div></article>
+    <article><div class="cap"><b>04</b>误差<span class="legend">0 <i></i> 0.5+</span><button title="放大误差图">⤢</button></div><div class="field"><canvas id="error"></canvas></div></article>
+  </section>
+  <div id="under"><span id="tip">点击网格检查顶点。暂停后可拖动或锁定顶点。</span><span id="event"></span></div>
+  <section id="inspector" hidden>
+    <div><strong id="entity"></strong><span id="detail"></span></div>
+    <button id="pin">锁定顶点</button><button id="dismiss" aria-label="取消选择">×</button>
+  </section>
+  <section id="monitor">
+    <div id="stats">
+      <div><span>迭代次数</span><strong id="iteration">0</strong><small id="total"></small></div>
+      <div><span>均方误差 MSE</span><strong id="loss">—</strong></div>
+      <div><span>均方根误差 RMSE</span><strong id="rmse">—</strong></div>
+      <div><span>较初始误差下降</span><strong id="improve">—</strong></div>
+    </div>
+    <div class="traces">
+      <canvas id="curve" title="点击曲线跳转到对应帧"></canvas>
+      <input type="range" id="seek" min="0" max="0" value="0" aria-label="历史时间轴">
+    </div>
+    <div class="row transport">
+      <button id="run" class="primary">▶　开始优化</button>
+      <button id="step" title="从最新状态计算一步">单步</button>
+      <i></i>
+      <button id="first" title="回到初始帧">|◀</button><button id="prev" title="上一帧">‹</button>
+      <button id="play">▷ 回放</button>
+      <button id="next" title="下一帧">›</button><button id="last" title="最新帧">▶|</button>
+      <select id="speed" aria-label="回放速度"><option value="5">5 帧/秒</option><option value="15">15 帧/秒</option><option value="30" selected>30 帧/秒</option><option value="60">60 帧/秒</option></select>
+      <span id="pos"></span>
+      <button id="best">最佳帧</button>
+      <button id="compare">双帧对比</button>
+    </div>
+  </section>
+  <footer><span id="meta">固定拓扑 · 纯 RGB · 无几何正则</span><span id="memory"></span></footer>
+</main>
+<div id="notice" role="status" hidden></div>
+<dialog id="modal"><div class="bar"><h2>双帧对比</h2><button class="close">关闭</button></div>
+<div class="twins"><div><img id="leftImg" alt="左侧重建"><input aria-label="左侧帧" id="left" type="range" min="0"><div id="leftText"></div></div><div><img id="rightImg" alt="右侧重建"><input aria-label="右侧帧" id="right" type="range" min="0"><div id="rightText"></div></div></div></dialog>
+<dialog id="guide"><div class="bar"><h2>使用说明</h2><button class="close">关闭</button></div>
+<h3>建立实验</h3><p>本地图片或几何样例按原比例缩小，透明区域铺白。修改设置后点击「重新初始化」应用。当前实验会被替换，请先导出需要的记录。固定随机种子可复现起始网格。</p>
+<h3>计算与回放</h3><p>「开始优化」从最新状态继续。计算每一步都存帧，界面会合并绘制。暂停后拖动时间轴，或点「最佳帧」查看全程最低 MSE。回放只读取已有帧。每次拖动或锁定也单独记一帧。重新打开 PLAB 文件后只能回放。</p>
+<h3>检查和干预</h3><p>放大网格后点击一个顶点或面。暂停并返回最新帧即可拖动、锁定或解锁顶点。角点固定，边界点沿边滑动。非法改动会被拒绝。青色箭头表示负梯度，橙色表示本步实际位移，紫色表示局部边界作用。箭头长度仅供相对比较。</p>
+<h3>读懂误差</h3><p>优化依据每个像素被多边形覆盖的精确面积，MSE 在 RGB 三通道和全图上平均。误差图用像素中心所属面的 RGB 均方根误差作近似显示，0 至 0.5 从深蓝过渡至红色。学习率对 Adam 和 SGD 的量级不同。几何回退只保证剖分合法，误差可能暂时上升。</p>
+<p>所有计算和记录都在本机。PLAB 内含工作图和全部帧，不包含继续优化所需的动量。关闭网页前请保存。</p></dialog>
+<script type="module" src="app.js"></script>
+</body></html>

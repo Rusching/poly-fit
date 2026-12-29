@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>poly-fit · 合并与分裂</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="topology.css">
+<link rel="stylesheet" href="allocation.css">
+</head>
+<body class="allocation">
+<header><div class="wrap row">
+  <div class="brand"><svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><path fill="#172d3b" d="M2 11 17 2 14 22 2 29Z"/><path fill="#00a28c" d="M19 2 38 11 26 24 16 22Z"/><path fill="#08695e" d="M2 31 15 24 25 26 18 39Z"/><path fill="#ef8944" d="M38 14 38 30 21 39 28 26Z"/></svg>poly-fit</div>
+  <h1>合并与分裂</h1>
+  <span class="push" id="status" role="status">加载中…</span>
+  <a href="#distribution">全图分配</a><a href="#inspector">逐次检查</a><a href="#compare">四组对照</a>
+</div></header>
+<main class="wrap">
+<form class="row" id="setup">
+  <label>样本<select id="kind"></select></label>
+  <label>面数<select id="count"></select></label>
+  <label>种子<select id="seed"></select></label>
+  <label class="online">步数<input id="steps" type="number" value="200" min="1" max="500"></label>
+  <button type="button" class="online" id="upload">上传照片</button>
+  <input type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden id="file">
+  <button type="submit" class="online" id="reset">重新初始化</button>
+  <button type="button" class="online dark" id="run">开始计算</button>
+  <div class="push segment" id="arms" aria-label="实验策略"></div>
+</form>
+<p id="error" hidden role="alert"></p>
+<div id="board" hidden>
+<section id="distribution" class="panel">
+  <div class="row top">
+    <h2>全图分配</h2><b id="invariant"></b><span class="push mute" id="mapStep"></span>
+    <select id="mapMode" aria-label="网格显示方式"><option value="density">按面密度着色</option><option value="mesh">纯线框</option><option value="photo">原图叠网格</option></select>
+    <select id="paths" aria-label="显示路径"><option value="all">累计路径</option><option value="one">最近一次</option><option value="none">隐藏路径</option></select>
+  </div>
+  <div class="maps">
+    <article><div class="heading">初始剖分 <small>第 0 步</small></div><canvas id="initialMap" aria-label="初始网格"></canvas></article>
+    <article><div class="heading">跨区分配 <small><i class="from"></i> 合并　<i class="to"></i> 分裂</small></div><canvas id="flowMap" title="点击任意箭头的端点，定位到当次合并与分裂"></canvas></article>
+    <article><div class="heading">当前剖分 <small id="currentStep"></small></div><canvas id="currentMap" aria-label="当前网格"></canvas></article>
+    <div class="allocationStats">
+      <div class="row"><b id="laneName"></b><small id="t1Total"></small></div>
+      <div class="number"><strong id="moveTotal"></strong> 次合并分裂</div>
+      <div class="mute" id="direction"></div>
+      <div id="densityLegend"><span>大面</span><i></i><span>小面</span></div>
+      <div class="row region"><b>区域折合面数</b>
+        <select id="area" aria-label="统计区域"><option value="right">右半幅</option><option value="left">左半幅</option><option value="top">上半幅</option><option value="bottom">下半幅</option><option value="center">中央区域</option></select>
+      </div>
+      <div class="number" id="regional"></div>
+      <canvas id="regionCurve" title="按每个面落入所选区域的面积占比计数。点击折线定位全局步。"></canvas>
+      <div class="row rangeText"><small>第 0 步</small><small id="regionEnd"></small></div>
+      <p class="note">按各面落入所选区域的面积比例加总。虚线框标出统计范围，只用于观察。</p>
+    </div>
+  </div>
+  <div class="mapFoot"><span id="flowHint"></span><span id="guard"></span></div>
+</section>
+<section class="panel timeline">
+  <div class="row">
+    <button id="play" class="dark">▶ 回放</button><button id="restart">从头播放</button><button id="home" title="起点">|‹</button><button id="back" title="上一步">‹</button>
+    <b id="step"></b><button id="next" title="下一步">›</button><button id="end" title="最后一帧">›|</button>
+    <select id="speed" aria-label="回放速度"><option value="2">2 步/秒</option><option value="10" selected>10 步/秒</option><option value="30">30 步/秒</option></select>
+    <label><input type="checkbox" id="stop">遇所选操作暂停</label>
+    <span class="push mute" id="tip">圆点标记交换，可点击跳转</span>
+  </div>
+  <div class="chart"><div class="axis"><span>MSE</span><b>D　E　F</b></div><canvas id="curve" title="点击曲线定位，点击下方彩色标记检查当步操作"></canvas></div>
+  <input id="slider" type="range" min="0" value="0" aria-label="全局步">
+</section>
+<section class="panel" id="inspector">
+  <div class="row">
+    <h2>逐次检查</h2>
+    <select id="lane" aria-label="检查策略"></select>
+    <select id="eventKind" aria-label="操作类型"><option value="move">合并分裂</option><option value="t1">T1 换边</option></select>
+    <div class="row events"><button id="prevEvent" title="上一次操作">‹</button><select id="event" aria-label="按次查看"></select><button id="nextEvent" title="下一次操作">›</button></div>
+    <button id="reel">▶ 连看操作</button>
+    <label class="push"><input id="fit" type="checkbox">放大局部</label>
+    <select id="detail" aria-label="放大图底色"><option value="regions">分区示意</option><option value="flat">真实均色</option><option value="overlay">叠原图</option></select>
+  </div>
+  <p id="empty"></p>
+  <div id="eventBody" hidden>
+    <div class="row info"><b id="when"></b><span id="change"></span><span id="linkSize"></span>
+      <button class="push text" id="locate">定位到该步</button><button id="later" class="text">查看 10 步后 ↗</button>
+    </div>
+    <div id="relocation" hidden>
+      <div class="operation">
+        <article><div class="heading">合并前<small id="ab"></small></div><canvas id="sourceBefore"></canvas></article>
+        <article><div class="heading">合并后<small id="merged"></small></div><canvas id="sourceAfter"></canvas></article>
+        <article><div class="heading">分裂前<small id="parent"></small></div><canvas id="targetBefore"></canvas></article>
+        <article><div class="heading"><b id="moveStage">初始切割</b><small id="trialStep"></small></div><canvas id="targetTrial"></canvas></article>
+        <article><div class="heading">最终采纳<small id="children"></small></div><canvas id="targetAfter"></canvas></article>
+      </div>
+    </div>
+    <div class="details">
+      <article><div class="heading"><b>01　交换前</b><small id="oldPair"></small></div><canvas id="before"></canvas><div class="caption" id="beforeLabel"></div></article>
+      <article><div class="heading"><b>02　<span id="trialTitle">新边展开</span></b><small id="branchLabel"></small></div><canvas id="trial"></canvas><div class="caption" id="trialLabel"></div></article>
+      <article><div class="heading"><b>03　正式接受</b><small id="newPair"></small></div><canvas id="after"></canvas><div class="caption" id="afterLabel"></div></article>
+      <aside>
+        <div id="account" hidden>
+          <div><span>合并代价</span><b id="cost"></b></div><div><span>分裂收益</span><b id="benefit"></b></div>
+        </div>
+        <div class="profit">
+        <div class="mute">全图 MSE 净下降</div>
+        <div class="gain"><strong id="gain"></strong><span id="percent"></span></div>
+        <div id="oldGain"></div>
+        </div><div id="traceBox">
+          <div class="legend"><span>● 旧结构</span>　<span>● 新结构</span>　MSE ↓</div>
+          <canvas id="trace" title="选择第 0 至 6 步试探"></canvas>
+        </div>
+        <div><div id="trialValue"></div><p id="decision"></p></div>
+      </aside>
+    </div>
+    <div class="row" id="trials">
+      <button id="trialPlay" class="dark">▶ 逐步试探</button>
+      <div class="segment" id="branch"><button data-branch="newTrace">新结构</button><button data-branch="oldTrace">旧结构</button></div>
+      <div id="ticks" class="row"></div>
+      <button id="oldBest">看旧结构最优</button><button id="chosen">看采纳状态</button>
+    </div>
+    <p class="note" id="note"></p>
+  </div>
+</section>
+<div id="compare" class="row"><h2>四组对照</h2><span id="compareStep" class="mute"></span>
+  <div class="push segment" id="mode"><button type="button" data-mode="flat">色块</button><button type="button" data-mode="line">线框</button><button type="button" data-mode="overlay">叠原图</button></div>
+</div>
+<section id="overview" aria-label="四路同步比较">
+  <div class="card" id="ref"><div class="heading">输入图像 <small id="size"></small></div><canvas></canvas><div class="caption" id="meta"></div></div>
+</section>
+<section class="panel" id="results">
+  <div class="row"><h2>比较结果</h2><span id="cutoff" class="mute"></span></div>
+  <div class="scroll"><table>
+    <thead><tr><th>策略</th><th>T1 / 合并分裂</th><th>等步 MSE</th><th>相对 A 降幅</th><th>累计用时</th><th>其中拓扑搜索</th><th>同预算步数</th><th>同预算 MSE</th></tr></thead>
+    <tbody id="stats"></tbody>
+  </table></div>
+  <p class="note">同预算取四组中最短的累计计算时间，比较各组在此时间内完成的最后一步。用时包含搜索、试探和验收，受本机负载影响。验收只保证单次操作改善，后续差异还包含连续优化和其他操作。</p>
+</section>
+<footer>同一初始剖分 · 固定面数和顶点数 · Adam 0.65 · RGB MSE　/　每 10 步检查一次。F 先尝试 T1，再尝试跨区合并分裂。两种操作各自与旧结构作 6 步局部对照。</footer>
+</div></main>
+<script type="module" src="topology.js"></script>
+</body></html>

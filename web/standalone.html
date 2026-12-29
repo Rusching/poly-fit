@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>poly-fit · Replay</title>
+<style>body{font:16px system-ui;background:#f6f5ef;color:#222;max-width:740px;margin:4vh auto;padding:0 18px}canvas{width:100%;height:66vh;object-fit:contain;background:#e8e7e0}main{display:flex;gap:12px;align-items:center;margin:1em auto}input{flex:1;accent-color:#e24a21;min-width:50px}button{background:#25251f;color:white;border:0;padding:.7em 1em;border-radius:5px}output{font:14px monospace}</style>
+<h2>poly-fit  /  Replay</h2><canvas></canvas><main><button id="play">Play</button><input type="range" value="0" aria-label="Frame"><button id="mesh">Edges</button></main><output></output>
+<script>
+const run=/*DATA*/,cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),seek=document.querySelector('input')
+cv.width=run.width*2;cv.height=run.height*2;ctx.scale(2,2)
+seek.max=run.frames.length-1;let grid=false,timer
+function draw(){
+ const {p,f,c,loss}=run.frames[+seek.value]
+ f.forEach((ring,i)=>{ctx.beginPath();ring.forEach(j=>ctx.lineTo(...p[j]));ctx.closePath()
+ ctx.fillStyle='rgb('+c[i]+')';ctx.fill();ctx.strokeStyle=grid?'#ffffff99':ctx.fillStyle;ctx.lineWidth=.8;ctx.stroke()})
+ document.querySelector('output').value='Step '+seek.value+' / '+seek.max+' · '+f.length+(f.length===1?' face':' faces')+' · RGB MSE '+loss.toFixed(7)
+}
+function stop(){clearInterval(timer);timer=null;play.textContent='Play'}
+play.onclick=()=>{if(timer)return stop();if(+seek.value===+seek.max)seek.value=0;play.textContent='Pause';timer=setInterval(()=>{seek.stepUp();draw();if(seek.value===seek.max)stop()},55)}
+mesh.onclick=()=>{grid=!grid;draw()};seek.oninput=()=>{stop();draw()};draw()
+</script></html>
